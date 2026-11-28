@@ -125,6 +125,12 @@ if ($badEmoji.Count -gt 0) { $fail += "사람 표정·손이 아닌 이모지: $
 # 변주 점검(경고)
 $rep = [ordered]@{ '오래 편하게 써주세요' = 1; '저희가 다 ' = 2; '사진 보니' = [Math]::Max(3, [int]($total / 4)); '~😊' = [Math]::Max(2, [int]($total / 5)) }
 foreach ($k in $rep.Keys) { $c = Count $all ([regex]::Escape($k)); if ($c -gt $rep[$k]) { $warn += "'$k' $c 회 (최대 $($rep[$k])회 권장)" } }
+# SKILL 3-7-1: 자주 쓰는 표현은 답글 3개 중 1개꼴까지
+$third = [Math]::Max(2, [Math]::Ceiling($total / 3))
+foreach ($k in @('ㅎㅎ', '다행이에요', '것 같아요', '잘 어울려요', '반가워요', '보내주신 사진')) {
+  $c = ($replies | Where-Object { $_.Contains($k) }).Count
+  if ($c -gt $third) { $warn += "'$k' 들어간 답글 $c 개 (최대 $third 개 권장)" }
+}
 $firsts = $replies | ForEach-Object { ($_.Trim().Split("`n")[0] -replace '[^가-힣]', '').Substring(0, [Math]::Min(4, ($_.Trim().Split("`n")[0] -replace '[^가-힣]', '').Length)) }
 $firsts | Group-Object | Where-Object { $_.Count -ge 3 -and $_.Name } | ForEach-Object { $warn += "첫 줄이 '$($_.Name)…'로 시작하는 답글 $($_.Count) 개" }
 $noEmoji = ($replies | Where-Object { $_ -notmatch '[\uD83C-\uDBFF]|☺' }).Count
