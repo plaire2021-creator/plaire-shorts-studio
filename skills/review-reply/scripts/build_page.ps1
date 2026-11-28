@@ -67,14 +67,25 @@ $fail = @(); $warn = @()
 
 if ((Count $html '__IMG\d+__') -gt 0) { $fail += "사진 자리표시자가 남음(썸네일 없음): $(([regex]::Matches($html,'__IMG\d+__')|%{$_.Value}|Select-Object -Unique) -join ', ')" }
 if ($replies.Count -ne $total) { $fail += "카드 $total 개인데 답글 $($replies.Count) 개" }
-$closing = "저희 $Brand" + '를 믿고 구매해주셔서 감사합니다!'
 $block = "[$Brand]`n고객센터 : $($brandInfo.phone)`n인스타 : $($brandInfo.insta)"
+# 마지막 줄 = 마무리 문장 + 브랜드 이름이 든 감사 인사(문구는 답글마다 다르게). 같은 문장이 한 번에 두 번 나오면 실패
+$norm = { param($s) ($s -replace '[^가-힣A-Za-z0-9]', '') }
+$thanksSeen = @{}; $endSeen = @{}
 $i = 0
 foreach ($r in $replies) {
   $i++
   $t = $r.TrimEnd()
   if (-not $t.EndsWith($block)) { $fail += "답글 $i : 하단 브랜드 블록이 정확하지 않음" }
-  if ($t -notmatch [regex]::Escape($closing) + "`n`n" + [regex]::Escape("[$Brand]")) { $fail += "답글 $i : 마지막 감사 인사 뒤에 빈 줄 하나 + 브랜드 블록 형식이 아님" }
+  $m = [regex]::Match($t, "([^\n]+)\n\n" + [regex]::Escape("[$Brand]"))
+  if (-not $m.Success -or $m.Groups[1].Value -notmatch [regex]::Escape($Brand)) { $fail += "답글 $i : 마지막 줄에 $Brand 이름이 든 감사 인사 + 빈 줄 하나 + 브랜드 블록 형식이 아님"; continue }
+  # 문장 끝 = ! ~ . ? 또는 이모지(ㅎㅎ 등 글자 뒤가 아닌 기호) 다음 공백
+  $sents = @([regex]::Split($m.Groups[1].Value.Trim(), '(?<=[^\s가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9,])\s+') | Where-Object { $_.Trim() })
+  $ti = -1; for ($k = 0; $k -lt $sents.Count; $k++) { if ($sents[$k] -match [regex]::Escape($Brand)) { $ti = $k } }
+  $thanks = & $norm $sents[$ti]
+  if ($thanksSeen.ContainsKey($thanks)) { $fail += "답글 $i : 감사 인사가 답글 $($thanksSeen[$thanks]) 과 같음 → 다르게" } else { $thanksSeen[$thanks] = $i }
+  $end = if ($ti -gt 0) { $sents[$ti - 1] } else { (($t.Substring(0, $m.Index).TrimEnd()).Split("`n") | Where-Object { $_.Trim() } | Select-Object -Last 1) }
+  $end = & $norm $end
+  if ($end) { if ($endSeen.ContainsKey($end)) { $fail += "답글 $i : 마무리 문장이 답글 $($endSeen[$end]) 과 같음 → 리뷰에 맞춰 새로" } else { $endSeen[$end] = $i } }
   $lines = ($t.Split("`n") | Where-Object { $_.Trim() }).Count - 3
   if ($lines -lt 3 -or $lines -gt 9) { $warn += "답글 $i : 본문 $lines 줄 (권장 4~7줄)" }
 }
