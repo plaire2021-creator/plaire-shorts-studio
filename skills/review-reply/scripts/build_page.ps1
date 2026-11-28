@@ -88,6 +88,12 @@ foreach ($r in $replies) {
   if ($end) { if ($endSeen.ContainsKey($end)) { $fail += "답글 $i : 마무리 문장이 답글 $($endSeen[$end]) 과 같음 → 리뷰에 맞춰 새로" } else { $endSeen[$end] = $i } }
   $lines = ($t.Split("`n") | Where-Object { $_.Trim() }).Count - 3
   if ($lines -lt 3 -or $lines -gt 9) { $warn += "답글 $i : 본문 $lines 줄 (권장 4~7줄)" }
+  # 자연스러움(SKILL 3-6): 본문의 '감사'는 1번까지(마지막 감사 인사 빼고), 한 줄은 대략 45자 안쪽
+  $bodyOnly = $t.Substring(0, $m.Index)
+  if ($ti -gt 0) { $bodyOnly += ' ' + ($sents[0..($ti - 1)] -join ' ') }  # 마지막 줄의 감사 인사 앞 문장들
+  $thx = Count $bodyOnly '감사'
+  if ($thx -gt 1) { $warn += "답글 $i : 본문에 '감사' $thx 번 (1번까지 권장)" }
+  foreach ($ln in $t.Substring(0, $m.Index).Split("`n")) { if ($ln.Trim().Length -gt 48) { $warn += "답글 $i : 긴 줄 $($ln.Trim().Length)자 ($($ln.Trim().Substring(0, 15))…)" } }
 }
 if ((Count $all $brandInfo.other) -gt 0) { $fail += "다른 브랜드 정보가 섞임" }
 
