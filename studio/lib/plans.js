@@ -104,6 +104,7 @@ export async function importXlsx(xlsx, name) {
     title: r.title || "주간업무 계획표",
     sheet: r.sheet,
     period: r.period,
+    notice: r.notice || "",
     file: name,
     uploaded_at: now(),
     leave,

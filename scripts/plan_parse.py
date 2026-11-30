@@ -7,7 +7,8 @@
 - 기간: 'YYYY.MM.DD' 두 개가 든 칸 (예: 2026.10.19(월) ~ 2026.10.23(금)).
 - 휴가: '연차·휴가·반차·월차' 뒤에 오는 이름들 (예: '/ 연차 : 방채원').
 - 머리글 줄: '플레르'와 '가즈다'가 함께 있는 줄. 그 왼쪽 칸 = 항목 이름, '비고'·'링크' 칸도 찾는다.
-- 칸 안 글: '1. …' 줄이 업무 하나, 그 아래 '1) …' 줄은 세부 업무(각각 체크). 번호 없는 줄은 한 줄이 업무 하나. '-'로 시작하는 줄은 바로 위 업무에 덧붙인다.
+- 칸 안 글: '1. …' 줄이 업무 하나, 그 아래 '1) …'·'- …' 줄은 세부 업무(각각 체크, '업무 · 세부'). 번호 없는 줄은 한 줄이 업무 하나.
+- 중요일정: 표 위쪽 '중요일정 : …' 글 (2026-11-30 양식부터).
 - 플레르·가즈다 칸이 합쳐져 있으면 '공통'.
 """
 import json
@@ -57,16 +58,13 @@ def items_of(text):
                 st["sub"] = True
             else:
                 out.append({"t": m_sub.group(2).strip(), "link": ""})
-        elif line.startswith(("-", "→", "*")) and (st["p"] or out):
-            note = line.lstrip("-→* ").strip()
-            if st["p"] and not st["sub"]:
-                st["p"] += f" ({note})"
-            elif out:
-                out[-1]["t"] += f" ({note})"
+        elif line.startswith(("-", "→", "*")) and st["p"]:
+            out.append({"t": f"{st['p']} · {line.lstrip('-→* ').strip()}", "link": ""})
+            st["sub"] = True
+        elif line.startswith(("-", "→", "*")) and out:
+            out[-1]["t"] += f" ({line.lstrip('-→* ').strip()})"
         elif st["p"] and st["num"] and not st["sub"]:
             st["p"] += f" ({line})"  # 번호 업무 아래 설명 줄
-        elif st["p"] and not st["num"]:
-            st["p"] += f" · {line}"  # 번호 없는 줄들은 빈 줄 전까지 한 업무
         else:
             flush()
             st.update(p=line, num=False)
@@ -116,7 +114,7 @@ def main():
     merged = {}
     for rng in ws.merged_cells.ranges:
         merged[(rng.min_row, rng.min_col)] = (rng.max_col - rng.min_col + 1)
-    period, leave, hdr, title = None, [], None, ""
+    period, leave, hdr, title, notice = None, [], None, "", ""
     for r in range(1, min(ws.max_row, 15) + 1):
         texts = [(c, cell_text(ws.cell(r, c).value)) for c in range(1, min(ws.max_column, 30) + 1)]
         for c, t in texts:
@@ -124,6 +122,9 @@ def main():
                 continue
             if not title and ("계획" in t):
                 title = t
+            m = re.match(r"^\s*(중요\s*일정|공지|중요)\s*[:：]\s*(.+)$", t, re.S)
+            if m and hdr is None and not notice:
+                notice = m.group(2).strip()
             ds = DATE_RE.findall(t)
             if len(ds) >= 2 and not period:
                 period = ["%04d-%02d-%02d" % tuple(map(int, d)) for d in ds[:2]]
@@ -155,7 +156,7 @@ def main():
                "plaire": items_of(pt), "gazda": [] if common else items_of(gt)}
         rows.append(row)
     goals = goals_of(wb, int(period[0][:4]) if period else None)
-    print(json.dumps({"sheet": ws.title, "title": title, "period": period, "leave": leave, "rows": rows, "goals": goals}, ensure_ascii=False))
+    print(json.dumps({"sheet": ws.title, "title": title, "period": period, "notice": notice, "leave": leave, "rows": rows, "goals": goals}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

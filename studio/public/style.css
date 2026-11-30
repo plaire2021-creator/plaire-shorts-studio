@@ -768,3 +768,25 @@ body.remote .local-only{display:none!important}
 .alt-in>summary{cursor:pointer;padding:11px 0;font-size:13px;color:var(--sub);font-weight:600}
 .alt-in[open]{padding-bottom:4px}
 .alt-in[open]>summary{margin-bottom:6px}
+
+/* 주간업무: 중요일정 띠, 브랜드 머리글 한 번, 항목별 완료 수·비고, '업무 · 세부' 묶음 (1.56.0) */
+.hp-notice{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;padding:12px 16px;border-radius:12px;background:#fff6e5;border:1px solid #f1d49c;font-size:13.5px}
+.hp-notice b{color:var(--amber);font-size:12.5px;margin-right:4px}
+.hp-notice span{background:var(--card);border:1px solid #f1d49c;border-radius:999px;padding:3px 12px;font-weight:600}
+.hp-bhead{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1fr);gap:14px 18px;padding:0 18px;font-size:12px;font-weight:700;color:var(--faint)}
+.hp-bhead span:nth-child(2){padding-left:0}
+.hp-cat b{display:flex;align-items:baseline;gap:6px}
+.hp-cat b em{font-style:normal;font-size:11.5px;font-weight:600;color:var(--faint);font-variant-numeric:tabular-nums}
+.hp-row.alldone{opacity:.62}
+.hp-row.alldone .hp-cat b em{color:var(--green)}
+.hp-grp{display:grid;gap:0;margin:2px 0 4px}
+.hp-gh{display:flex;align-items:baseline;gap:6px;font-size:13.5px;font-weight:600;padding:4px 0 1px}
+.hp-gh span{font-size:11px;font-weight:600;color:var(--faint);font-variant-numeric:tabular-nums}
+.hp-grp.done .hp-gh{color:var(--faint);text-decoration:line-through}
+.hp-it.hp-sub{padding-left:14px;border-left:2px solid var(--line);margin-left:6px}
+.hp-it.hp-sub .hp-chk{font-size:13px}
+@media (min-width:901px){.hp-brand:not(.always){display:none}}
+@media (max-width:900px){.hp-bhead{display:none}}
+/* 링크 버튼은 링크가 없으면 줄에 올렸을 때만 */
+.hp-it .hp-lk[data-editlink]{opacity:0;transition:opacity .12s}
+.hp-it:hover .hp-lk[data-editlink],.hp-it .hp-lk[data-editlink]:focus{opacity:1}

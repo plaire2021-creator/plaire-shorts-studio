@@ -35,19 +35,34 @@
     }, 30000);
   };
 
-  function item(it) {
+  // label: 묶음 안에서는 '업무 · 세부'의 세부만 보여준다
+  function item(it, label) {
     const ed = editing === it.id;
     if (tEdit === it.id) return `<div class="hp-it"><input class="hp-in" data-tedit="${it.id}" value="${esc(it.t)}" aria-label="업무 내용"></div>`;
-    return `<div class="hp-it ${it.done ? "done" : ""}">
-      <label class="hp-chk"><input type="checkbox" data-done="${it.id}" ${it.done ? "checked" : ""}><span>${esc(it.t)}</span></label>
+    return `<div class="hp-it ${it.done ? "done" : ""} ${label ? "hp-sub" : ""}">
+      <label class="hp-chk"><input type="checkbox" data-done="${it.id}" ${it.done ? "checked" : ""}><span>${esc(label || it.t)}</span></label>
       <span class="hp-acts"><button class="hp-ic" data-topen="${it.id}" title="내용 고치기" aria-label="내용 고치기">✎</button><button class="hp-ic del" data-del="${it.id}" title="지우기" aria-label="지우기">✕</button></span>
       ${it.link && !ed ? (isUrl(it.link) ? `<a class="hp-open" href="${esc(it.link)}" target="_blank" rel="noopener">열기 ↗</a>` : `<span class="hp-ltxt" title="${esc(it.link)}">${esc(it.link)}</span>`) : ""}
       ${ed ? `<input class="hp-link-in" data-link="${it.id}" value="${esc(it.link)}" placeholder="링크 붙여넣고 Enter">` : `<button class="hp-lk" data-editlink="${it.id}" title="${it.link ? "링크 바꾸기" : "링크 넣기"}">링크</button>`}
     </div>`;
   }
+  // '업무 · 세부'가 2개 이상 같은 업무로 이어지면 업무 이름 아래로 묶어 보여준다 (엑셀의 '2. 개편' 아래 '- 상품명 변경' …)
+  function listHtml(items) {
+    const gs = [];
+    for (const it of items) {
+      const i = it.t.indexOf(" · "), head = i > 0 ? it.t.slice(0, i) : null, last = gs[gs.length - 1];
+      if (head && last?.head === head) last.items.push(it);
+      else gs.push({ head, items: [it] });
+    }
+    return gs.map((g) => {
+      if (!g.head || g.items.length < 2) return g.items.map((it) => item(it)).join("");
+      const d = g.items.filter((x) => x.done).length;
+      return `<div class="hp-grp ${d === g.items.length ? "done" : ""}"><div class="hp-gh">${esc(g.head)}<span>${d}/${g.items.length}</span></div>${g.items.map((it) => item(it, it.t.slice(g.head.length + 3))).join("")}</div>`;
+    }).join("");
+  }
   function col(items, label, row, side) {
     const key = row.id + "|" + side;
-    return `<div class="hp-col"><span class="hp-brand">${label}</span>${items.length ? items.map(item).join("") : adding === key ? "" : '<span class="muted hp-none">이번 주 업무 없음</span>'}
+    return `<div class="hp-col"><span class="hp-brand ${row.common ? "always" : ""}">${label}</span>${items.length ? listHtml(items) : adding === key ? "" : '<span class="muted hp-none">—</span>'}
       ${adding === key ? `<div class="hp-it"><input class="hp-in" data-addto="${key}" placeholder="업무 쓰고 Enter (여러 개 연달아 가능)"></div>` : `<button class="hp-add" data-addopen="${key}">+ 업무 추가</button>`}</div>`;
   }
   // 휴가: 사람 × 요일 칸. 누를 때마다 연차 → 반차 → 비움
@@ -98,15 +113,16 @@
         <div class="hp-tools">${list.length > 1 ? `<select id="hpWeek" aria-label="다른 주 보기">${list.map((x) => `<option value="${x.id}" ${x.id === cur.id ? "selected" : ""}>${x.period ? md(x.period[0]) + " 주" : x.id}</option>`).join("")}</select>` : ""}${up}</div>
       </div>
       ${busy ? '<p class="muted">계획표를 읽는 중…</p>' : ""}
+      ${cur.notice ? `<div class="hp-notice"><b>중요일정</b>${cur.notice.split(/\s+\/\s+|\n/).filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
       <div class="hp-sum card">
         <div class="hp-prog"><b>${p}%</b><span class="muted">완료 ${done} / ${items.length}건</span><span class="bar"><i style="width:${p}%"></i></span></div>
         ${leaveLine()}
       </div>
-      <div class="hp-board">${cur.rows.map((r) => `<section class="hp-row">
+      <div class="hp-board"><div class="hp-bhead"><span></span><span>플레르가구</span><span>가즈다가구</span></div>${cur.rows.map((r) => { const all = [...r.plaire, ...r.gazda], dn = all.filter((x) => x.done).length; return `<section class="hp-row ${all.length && dn === all.length ? "alldone" : ""}">
         <div class="hp-cat">${catEdit === r.id ? `<input class="hp-in" data-catedit="${r.id}" value="${esc(r.cat)}" aria-label="항목 이름">`
-          : `<b>${esc(r.cat)}</b><span class="hp-acts"><button class="hp-ic" data-catopen="${r.id}" title="항목 이름 고치기" aria-label="항목 이름 고치기">✎</button><button class="hp-ic del" data-catdel="${r.id}" title="항목 지우기" aria-label="항목 지우기">✕</button></span>`}</div>
-        <div class="hp-cols ${r.common ? "one" : ""}">${r.common ? col(r.plaire, "공통", r, "plaire") : col(r.plaire, "플레르가구", r, "plaire") + col(r.gazda, "가즈다가구", r, "gazda")}</div>
-      </section>`).join("")}
+          : `<b>${esc(r.cat)}${all.length ? `<em>${dn}/${all.length}</em>` : ""}</b>${r.note ? `<small>${esc(r.note)}</small>` : ""}<span class="hp-acts"><button class="hp-ic" data-catopen="${r.id}" title="항목 이름 고치기" aria-label="항목 이름 고치기">✎</button><button class="hp-ic del" data-catdel="${r.id}" title="항목 지우기" aria-label="항목 지우기">✕</button></span>`}</div>
+        <div class="hp-cols ${r.common ? "one" : ""}">${r.common ? col(r.plaire, "플레르·가즈다 공통", r, "plaire") : col(r.plaire, "플레르가구", r, "plaire") + col(r.gazda, "가즈다가구", r, "gazda")}</div>
+      </section>`; }).join("")}
       ${rowAdd ? `<div class="hp-rowadd card"><input class="hp-in" id="hpRowName" placeholder="새 항목 이름 (예: 촬영, 기획전)"><label class="hp-common"><input type="checkbox" id="hpRowCommon">플레르·가즈다 공통</label><button class="hp-lk" id="hpRowSave">추가</button><button class="hp-lk" id="hpRowCancel">취소</button></div>`
         : `<button class="hp-add row" id="hpRowOpen">+ 항목 추가</button>`}</div>`;
     if (editing) H.querySelector(`[data-link="${editing}"]`)?.focus();
