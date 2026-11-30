@@ -84,6 +84,7 @@ foreach ($r in $replies) {
   $thanks = & $norm $sents[$ti]
   if ($thanksSeen.ContainsKey($thanks)) { $fail += "답글 $i : 감사 인사가 답글 $($thanksSeen[$thanks]) 과 같음 → 다르게" } else { $thanksSeen[$thanks] = $i }
   $end = if ($ti -gt 0) { $sents[$ti - 1] } else { (($t.Substring(0, $m.Index).TrimEnd()).Split("`n") | Where-Object { $_.Trim() } | Select-Object -Last 1) }
+  if ($end -match '고객센터') { $end = '' }
   $end = & $norm $end
   if ($end) { if ($endSeen.ContainsKey($end)) { $fail += "답글 $i : 마무리 문장이 답글 $($endSeen[$end]) 과 같음 → 리뷰에 맞춰 새로" } else { $endSeen[$end] = $i } }
   $lines = ($t.Split("`n") | Where-Object { $_.Trim() }).Count - 3
@@ -93,13 +94,13 @@ foreach ($r in $replies) {
   if ($ti -gt 0) { $bodyOnly += ' ' + ($sents[0..($ti - 1)] -join ' ') }  # 마지막 줄의 감사 인사 앞 문장들
   $thx = Count $bodyOnly '감사'
   if ($thx -gt 1) { $warn += "답글 $i : 본문에 '감사' $thx 번 (1번까지 권장)" }
-  foreach ($ln in $t.Substring(0, $m.Index).Split("`n")) { if ($ln.Trim().Length -gt 48) { $warn += "답글 $i : 긴 줄 $($ln.Trim().Length)자 ($($ln.Trim().Substring(0, 15))…)" } }
+  foreach ($ln in $t.Substring(0, $m.Index).Split("`n")) { if ($ln.Trim().Length -gt 65) { $warn += "답글 $i : 긴 줄 $($ln.Trim().Length)자 ($($ln.Trim().Substring(0, 15))…)" } }
 }
 if ((Count $all $brandInfo.other) -gt 0) { $fail += "다른 브랜드 정보가 섞임" }
 
 $banned = [ordered]@{
   '큰따옴표'                        = '"|“|”'
-  '감정 짐작(~셨겠어요/~셨을 텐데/고민하셨네요)' = '셨겠|셨을 ?텐데|아쉬우셨|좋으셨겠|속상하셨겠|당황하셨겠|불편하셨겠|고민하셨네요|고생하셨네요|찾으시느라'
+  '감정 짐작(~셨겠어요/~셨을 텐데/고민하셨네요ㅜㅜ)' = '셨겠|셨을 ?텐데|아쉬우셨|좋으셨겠|속상하셨겠|당황하셨겠|불편하셨겠|(고민|고생)하셨네요ㅜ'
   '고마워요(손님에겐 감사합니다)'      = '고마워|고맙'
   'CS 이관 문구'                    = 'CS팀|연락 ?드리겠습니다|편하신 시간대'
   '문어체'                          = '마음이 무겁|면목이|그냥 두기 어렵|감사한 마음으로 읽|넘길 얘기|생각합니다\.'
@@ -124,11 +125,11 @@ for ($j = 0; $j -lt $all.Length; $j++) {
 if ($badEmoji.Count -gt 0) { $fail += "사람 표정·손이 아닌 이모지: $(($badEmoji.Keys | ForEach-Object { "$_ x$($badEmoji[$_])" }) -join ' ')" }
 
 # 변주 점검(경고)
-$rep = [ordered]@{ '오래 편하게 써주세요' = 1; '저희가 다 ' = 2; '사진 보니' = [Math]::Max(3, [int]($total / 4)); '~😊' = [Math]::Max(2, [int]($total / 5)) }
+$rep = [ordered]@{ '오래 편하게 써주세요' = 1; '사진 보니' = [Math]::Max(3, [int]($total / 4)); '~😊' = [Math]::Max(2, [int]($total / 5)) }
 foreach ($k in $rep.Keys) { $c = Count $all ([regex]::Escape($k)); if ($c -gt $rep[$k]) { $warn += "'$k' $c 회 (최대 $($rep[$k])회 권장)" } }
 # SKILL 3-7-1: 자주 쓰는 표현은 답글 3개 중 1개꼴까지
 $third = [Math]::Max(2, [Math]::Ceiling($total / 3))
-foreach ($k in @('ㅎㅎ', '다행이에요', '것 같아요', '잘 어울려요', '반가워요', '보내주신 사진')) {
+foreach ($k in @('ㅎㅎ', '다행이에요', '것 같아요', '잘 어울려요', '반가워요', '보내주신 사진', '뿌듯', '고객센터로 연락')) {
   $c = ($replies | Where-Object { $_.Contains($k) }).Count
   if ($c -gt $third) { $warn += "'$k' 들어간 답글 $c 개 (최대 $third 개 권장)" }
 }

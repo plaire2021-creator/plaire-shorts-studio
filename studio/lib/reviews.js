@@ -76,6 +76,7 @@ export function startRun({ id, brand, xlsx }) {
     `작업 폴더: ${work}`,
     `저장 경로(build_page -Out): ${page}`,
     `result.json: ${resultPath}`,
+    `오늘 날짜: ${new Date().toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" })} (마지막 인사의 계절 인사를 고를 때 기준)`,
     "질문하지 말고 끝까지 진행해. 명령은 Bash 도구로 실행해.",
     "진행 상황 메모와 명령 설명은 담당자가 화면에서 읽으니 한국어로 짧게 써.",
   ].join("\n");
