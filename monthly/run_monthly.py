@@ -126,7 +126,8 @@ def check_dates(gw, f, year, month, pw):
         h = {x.strip(): i for i, x in enumerate(rows[0])}
         i = h.get("발주일")
         if i is not None:
-            bad = sum(1 for r in rows[1:] if r and len(r) > i and r[i][:7] != f"{year}-{month:02d}")
+            # 발주일이 빈 주문 = 아직 입금 전(무통장 미입금, 결제금액 0원) → 매출에서도 빠지니 기간 검사도 건너뛴다
+            bad = sum(1 for r in rows[1:] if r and len(r) > i and r[i].strip() and r[i][:7] != f"{year}-{month:02d}")
             if bad:
                 problems.append(f"자사몰: 발주일이 {month}월이 아닌 주문 {bad}행")
     return problems
