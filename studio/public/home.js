@@ -118,7 +118,7 @@
         <div class="hp-prog"><b>${p}%</b><span class="muted">완료 ${done} / ${items.length}건</span><span class="bar"><i style="width:${p}%"></i></span></div>
         ${leaveLine()}
       </div>
-      <div class="hp-board"><div class="hp-bhead"><span></span><span>플레르가구</span><span>가즈다가구</span></div>${cur.rows.map((r) => { const all = [...r.plaire, ...r.gazda], dn = all.filter((x) => x.done).length; return `<section class="hp-row ${all.length && dn === all.length ? "alldone" : ""}">
+      <div class="hp-board"><div class="hp-bhead"><span></span><span>플레르가구</span><span>가즈다가구</span></div>${cur.rows.map((r) => { const all = [...r.plaire, ...r.gazda], dn = all.filter((x) => x.done).length; const td = new Date(), today = r.cat.startsWith(`${td.getMonth() + 1}/${td.getDate()} `); return `<section class="hp-row ${all.length && dn === all.length ? "alldone" : ""} ${today ? "today" : ""}">
         <div class="hp-cat">${catEdit === r.id ? `<input class="hp-in" data-catedit="${r.id}" value="${esc(r.cat)}" aria-label="항목 이름">`
           : `<b>${esc(r.cat)}${all.length ? `<em>${dn}/${all.length}</em>` : ""}</b>${r.note ? `<small>${esc(r.note)}</small>` : ""}<span class="hp-acts"><button class="hp-ic" data-catopen="${r.id}" title="항목 이름 고치기" aria-label="항목 이름 고치기">✎</button><button class="hp-ic del" data-catdel="${r.id}" title="항목 지우기" aria-label="항목 지우기">✕</button></span>`}</div>
         <div class="hp-cols ${r.common ? "one" : ""}">${r.common ? col(r.plaire, "플레르·가즈다 공통", r, "plaire") : col(r.plaire, "플레르가구", r, "plaire") + col(r.gazda, "가즈다가구", r, "gazda")}</div>
