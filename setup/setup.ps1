@@ -36,6 +36,13 @@ $desktop = [Environment]::GetFolderPath("Desktop")
 $vbs = "Set sh = CreateObject(""WScript.Shell"")`r`nsh.Run ""powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File """""" & sh.ExpandEnvironmentStrings(""%USERPROFILE%"") & ""\plaire-shorts\watchdog.ps1"""""", 0, False`r`n"
 $startup = [Environment]::GetFolderPath("Startup")
 [System.IO.File]::WriteAllText((Join-Path $startup "플레르 MS팀 업무 도구.vbs"), $vbs, [System.Text.Encoding]::Unicode)
+# 지킴이가 바깥에서 꺼져도(업데이트 등) 10분 안에 되살린다. 이미 떠 있으면 지킴이가 잠금을 보고 바로 끝난다.
+try {
+  $act = New-ScheduledTaskAction -Execute "wscript.exe" -Argument "`"$(Join-Path $startup "플레르 MS팀 업무 도구.vbs")`""
+  $trg = New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Minutes 10)
+  $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -MultipleInstances IgnoreNew
+  Register-ScheduledTask -TaskName "플레르 MS팀 업무 도구 지킴이 확인" -Action $act -Trigger $trg -Settings $set -Force | Out-Null
+} catch { Write-Host "(예약 작업 등록은 건너뜀: $($_.Exception.Message))" }
 Start-Process powershell -WindowStyle Hidden -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$home2\watchdog.ps1`"")
 
 Write-Host ""
